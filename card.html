@@ -46,8 +46,7 @@
       html += all.slice(0, MAX).map(r => `<div class="rv"><div class="stars">${star(r.rating)}</div><p>${esc(r.text)}</p><div class="who"><b>${esc(r.name)}</b><span>${r.date}</span></div></div>`).join("");
       html += `<div class="cta">看全部評價・留下你的心得 →</div>`;
     } else {
-      html += `<div class="empty">還沒有人分享 ${name} 的心得<span>成為第一個，送你 $20 購物金</span></div>`;
-      html += `<div class="cta">留下評價 →</div>`;
+      html += `<div class="cta">留下評論送購物金 →</div>`;
     }
     document.getElementById("card").innerHTML = html;
     document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
