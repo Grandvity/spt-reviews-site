@@ -101,7 +101,7 @@
   <section class="hero">
     <h1>SHOW YOUR<br>SPOTIME</h1>
     <p>貼上屬於你的 SPOT，把今天的樣子留下來。</p>
-    <a id="write" class="btn off" target="_blank" rel="noopener">寫下你的回饋</a>
+    <a id="write" class="btn off" target="_blank" rel="noopener">留下評論送購物金</a>
   </section>
 
   <section id="photos" hidden aria-label="品牌精選照片"><div class="row"></div></section>
@@ -193,7 +193,7 @@ function renderList() {
     list.append(art);
   }
   $("#msg").hidden = rows.length > 0;
-  if (!rows.length) $("#msg").textContent = scope().length ? "沒有符合條件的回饋。" : "這一款還沒有回饋，歡迎成為第一個。";
+  if (!rows.length) { $("#msg").textContent = "沒有符合條件的回饋。"; $("#msg").hidden = !scope().length; }
 }
 
 async function load() {
@@ -209,8 +209,7 @@ async function load() {
   }
   if (!reviews.length) {                // 空狀態：不放假數字，保留填寫入口
     $("#stats").hidden = true; $("#list").replaceChildren();
-    const m = $("#msg"); m.replaceChildren(el("div", "t", "還沒有人留下回饋"), el("div", null, "成為第一個，讓大家看到你的 SPOTIME。"));
-    const b = el("a", "btn pink", "寫下你的回饋"); if (FORM_URL) { b.href = FORM_URL; b.target = "_blank"; b.rel = "noopener"; } m.append(b);
+    $("#msg").hidden = true;            // 上方已有「留下評論送購物金」按鈕，不再顯示空狀態文字
     return;
   }
   $("#stats").hidden = false; renderStats(); renderList();

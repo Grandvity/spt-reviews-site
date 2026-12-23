@@ -44,7 +44,7 @@
       const avg = all.reduce((a, r) => a + r.rating, 0) / all.length;
       html += `<div class="sum"><b>${avg.toFixed(1)}</b><div><div class="stars">${star(Math.round(avg))}</div><div class="n">${all.length} 則評價</div></div></div>`;
       html += all.slice(0, MAX).map(r => `<div class="rv"><div class="stars">${star(r.rating)}</div><p>${esc(r.text)}</p><div class="who"><b>${esc(r.name)}</b><span>${r.date}</span></div></div>`).join("");
-      html += `<div class="cta">看全部評價・留下你的心得 →</div>`;
+      html += `<div class="cta">留下評論送購物金 →</div>`;
     } else {
       html += `<div class="cta">留下評論送購物金 →</div>`;
     }
