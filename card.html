@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>SPOTIME 商品頁評價圖（產圖用）</title>
+<!-- 這頁不是給人看的：GitHub Actions 用無頭瀏覽器把它拍成 PNG，貼到 meepShop 商品頁。
+     用法：card.html?product=pop|blues|lofi  寬 720px、2 倍解析度輸出，手機縮到約 390px 仍看得清楚。 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --pink:#FF97CE; --pink-soft:#FCD0E7; --ink:#000; --gray:#595757; }
+  * { box-sizing:border-box; }
+  body { margin:0; width:720px; background:#fff; color:var(--ink);
+         font-family:"Noto Sans TC","PingFang TC",sans-serif; line-height:1.55; }
+  #card { padding:36px 32px 40px; }
+  .eyebrow { font-size:22px; font-weight:700; letter-spacing:.08em; }
+  h1 { margin:4px 0 24px; font-size:46px; font-weight:900; line-height:1.1; }
+  .sum { display:flex; align-items:center; gap:28px; background:var(--pink-soft); border-radius:28px; padding:26px 32px; }
+  .sum b { font-size:84px; font-weight:900; line-height:1; }
+  .sum .stars { font-size:36px; letter-spacing:4px; }
+  .sum .n { font-size:24px; color:var(--gray); }
+  .rv { margin-top:20px; padding:26px 30px; border-radius:24px; background:#F6F6F6; }
+  .rv .stars { font-size:28px; letter-spacing:3px; }
+  .rv p { margin:10px 0 14px; font-size:28px; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .rv .who { display:flex; justify-content:space-between; font-size:22px; color:var(--gray); }
+  .rv .who b { color:var(--ink); }
+  .empty { margin-top:20px; padding:44px 30px; border:3px dashed var(--pink); border-radius:24px; text-align:center; font-size:30px; font-weight:700; }
+  .empty span { display:block; margin-top:8px; font-size:24px; font-weight:400; color:var(--gray); }
+  .cta { margin-top:26px; padding:24px; border-radius:999px; background:var(--pink); text-align:center; font-size:30px; font-weight:900; }
+</style>
+</head>
+<body>
+<div id="card"></div>
+<script>
+  const NAMES = { POP: "POP MOOD", BLUES: "BLUES MOOD", LOFI: "LOFI MOOD" };
+  const MAX = 3;
+  const key = (new URLSearchParams(location.search).get("product") || "").toUpperCase();
+  const star = n => "★".repeat(n) + "☆".repeat(5 - n);
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  fetch("reviews.json", { cache: "no-store" }).then(r => r.json()).then(d => {
+    const all = (d.reviews || []).filter(r => !NAMES[key] || r.product === key);
+    const name = NAMES[key] || "SPOT PATCH";
+    let html = `<div class="eyebrow">SHOW YOUR SPOTIME</div><h1>${name} 買家評價</h1>`;
+    if (all.length) {
+      const avg = all.reduce((a, r) => a + r.rating, 0) / all.length;
+      html += `<div class="sum"><b>${avg.toFixed(1)}</b><div><div class="stars">${star(Math.round(avg))}</div><div class="n">${all.length} 則評價</div></div></div>`;
+      html += all.slice(0, MAX).map(r => `<div class="rv"><div class="stars">${star(r.rating)}</div><p>${esc(r.text)}</p><div class="who"><b>${esc(r.name)}</b><span>${r.date}</span></div></div>`).join("");
+      html += `<div class="cta">看全部評價・留下你的心得 →</div>`;
+    } else {
+      html += `<div class="empty">還沒有人分享 ${name} 的心得<span>成為第一個，送你 $20 購物金</span></div>`;
+      html += `<div class="cta">留下評價 →</div>`;
+    }
+    document.getElementById("card").innerHTML = html;
+    document.fonts.ready.then(() => document.body.setAttribute("data-ready", "1"));
+  });
+</script>
+</body>
+</html>
