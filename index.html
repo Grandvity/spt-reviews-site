@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHOW YOUR SPOTIME</title>
+<style>
+  :root { --pink:#FF97CE; --pink-soft:#FCD0E7; --lime:#E9F272; --ink:#000; --gray:#595757; --line:#D9D9D9; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px 0; color:var(--ink); background:#fff;
+         font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif; line-height:1.6; }
+  h2 { margin:0; font-size:clamp(30px,5vw,72px); line-height:1.05; font-weight:500; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 16px; }
+  .head { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; margin-bottom:24px; }
+  .btn { display:inline-block; padding:12px 28px; border-radius:999px; background:var(--pink); color:var(--ink);
+         font-weight:700; text-decoration:none; border:0; cursor:pointer; font-size:16px; }
+  .btn:hover { filter:brightness(.95); }
+  .btn.off { background:var(--line); pointer-events:none; }
+
+  /* 照片區（品牌精選；沒有照片時整區隱藏） */
+  #photos { margin-bottom:36px; }
+  #photos .row { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:6px; }
+  #photos figure { flex:0 0 clamp(240px,40%,480px); aspect-ratio:1; margin:0; border-radius:14px; overflow:hidden; scroll-snap-align:start; }
+  #photos img { width:100%; height:100%; object-fit:cover; display:block; }
+
+  /* 統計 */
+  .summary { display:grid; grid-template-columns:200px minmax(0,1fr); gap:28px; align-items:center;
+             padding:22px; border-radius:16px; background:var(--pink-soft); margin-bottom:20px; }
+  .avg { text-align:center; }
+  .avg b { display:block; font-size:56px; line-height:1; }
+  .stars { color:var(--ink); letter-spacing:2px; }
+  .bars { display:grid; gap:6px; }
+  .bar { display:grid; grid-template-columns:34px minmax(0,1fr) 40px; gap:10px; align-items:center; font-size:14px; }
+  .track { height:10px; border-radius:99px; background:#fff; overflow:hidden; }
+  .fill { height:100%; background:var(--ink); border-radius:99px; }
+
+  /* 篩選 */
+  .tools { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+  select { padding:8px 14px; border:1px solid var(--ink); border-radius:999px; background:#fff; font-size:15px; font-family:inherit; }
+
+  /* 評論 */
+  .review { display:grid; grid-template-columns:160px minmax(0,1fr); gap:20px; padding:22px 0; border-bottom:1px solid var(--line); }
+  .review .who { font-weight:700; }
+  .meta { color:var(--gray); font-size:14px; }
+  .review p { margin:6px 0 0; white-space:pre-wrap; word-break:break-word; }
+  .state { padding:48px 0; text-align:center; color:var(--gray); }
+  .state .btn { margin-top:14px; }
+  [hidden] { display:none !important; }
+
+  @media (max-width:640px) {
+    .summary { grid-template-columns:minmax(0,1fr); gap:16px; }
+    .review { grid-template-columns:minmax(0,1fr); gap:4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h2>SHOW YOUR SPOTIME</h2>
+    <a id="write" class="btn off" target="_blank" rel="noopener">寫下你的回饋</a>
+  </div>
+
+  <section id="photos" hidden aria-label="品牌精選照片"><div class="row"></div></section>
+
+  <section id="stats" hidden>
+    <div class="summary">
+      <div class="avg"><b id="avg">—</b><div class="stars" id="avgStars"></div><div class="meta" id="count"></div></div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="tools">
+      <select id="filter" aria-label="星等篩選">
+        <option value="all">全部星等</option><option value="5">5 星</option><option value="4">4 星</option>
+        <option value="3">3 星</option><option value="2">2 星</option><option value="1">1 星</option>
+      </select>
+      <select id="sort" aria-label="排序">
+        <option value="new">最新</option><option value="high">星等由高到低</option><option value="low">星等由低到高</option>
+      </select>
+    </div>
+  </section>
+
+  <div id="list"></div>
+  <div id="msg" class="state">載入中…</div>
+</div>
+
+<script>
+// ★ 部署時只需要改這一行：Jotform 公開填寫網址（空白＝按鈕停用）
+const FORM_URL = "https://form.jotform.com/263401932631047";
+
+const $ = s => document.querySelector(s);
+const star = n => "★".repeat(n) + "☆".repeat(5 - n);
+let reviews = [];
+
+if (FORM_URL) { const a = $("#write"); a.href = FORM_URL; a.classList.remove("off"); }
+
+function el(tag, cls, text) {           // 一律用 textContent，顧客文字不會被當成 HTML 執行
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function renderStats() {
+  const n = reviews.length;
+  const avg = reviews.reduce((s, r) => s + r.rating, 0) / n;
+  $("#avg").textContent = avg.toFixed(1);
+  $("#avgStars").textContent = star(Math.round(avg));
+  $("#count").textContent = `${n} 則評價`;
+  const bars = $("#bars"); bars.replaceChildren();
+  for (const k of [5, 4, 3, 2, 1]) {
+    const c = reviews.filter(r => r.rating === k).length, pct = Math.round(c / n * 100);
+    const row = el("div", "bar");
+    const fill = el("div", "fill"); fill.style.width = pct + "%";
+    const track = el("div", "track"); track.append(fill);
+    row.append(el("span", null, k + " ★"), track, el("span", "meta", pct + "%"));
+    bars.append(row);
+  }
+}
+
+function renderList() {
+  const f = $("#filter").value, s = $("#sort").value;
+  const rows = reviews.filter(r => f === "all" || r.rating === +f);
+  rows.sort((a, b) => s === "high" ? b.rating - a.rating || b.date.localeCompare(a.date)
+                    : s === "low" ? a.rating - b.rating || b.date.localeCompare(a.date)
+                    : b.date.localeCompare(a.date));
+  const list = $("#list"); list.replaceChildren();
+  for (const r of rows) {
+    const art = el("article", "review");
+    const who = el("div");
+    who.append(el("div", "who", r.name), el("div", "meta", r.date));
+    const body = el("div");
+    const st = el("div", "stars", star(r.rating)); st.setAttribute("aria-label", r.rating + " 星");
+    body.append(st, el("p", null, r.text));
+    art.append(who, body);
+    list.append(art);
+  }
+  $("#msg").hidden = rows.length > 0;
+  if (!rows.length) $("#msg").textContent = "沒有符合條件的回饋。";
+}
+
+async function load() {
+  $("#msg").hidden = false; $("#msg").textContent = "載入中…";
+  try {
+    const res = await fetch("reviews.json?t=" + Date.now());
+    if (!res.ok) throw new Error(res.status);
+    reviews = (await res.json()).reviews || [];
+  } catch (e) {                         // 載入失敗不能當成 0 則評論
+    const m = $("#msg"); m.replaceChildren(el("div", null, "暫時無法載入回饋，請稍後再試。"));
+    const b = el("button", "btn", "重新載入"); b.onclick = load; m.append(b);
+    return;
+  }
+  if (!reviews.length) {                // 空狀態：不放假數字，保留填寫入口
+    $("#stats").hidden = true; $("#list").replaceChildren();
+    $("#msg").textContent = "目前還沒有回饋，成為第一個留下回饋的人吧！";
+    return;
+  }
+  $("#stats").hidden = false; renderStats(); renderList();
+}
+
+async function loadPhotos() {           // 品牌精選照片：沒資料就整區隱藏
+  try {
+    const res = await fetch("photos.json?t=" + Date.now());
+    const photos = ((await res.json()).photos || []).filter(p => /^https:\/\//.test(p.url || ""));
+    if (!photos.length) return;
+    const row = $("#photos .row");
+    for (const p of photos) {
+      const fig = el("figure"), img = new Image();
+      img.src = p.url; img.alt = p.alt || "SPOTIME 搭配照片"; img.loading = "lazy";
+      img.onerror = () => fig.remove();  // 圖片網址失效就移除，不留破圖
+      fig.append(img); row.append(fig);
+    }
+    $("#photos").hidden = false;
+  } catch (e) { /* 沒有照片檔就不顯示 */ }
+}
+
+$("#filter").onchange = renderList;
+$("#sort").onchange = renderList;
+load(); loadPhotos();
+</script>
+</body>
+</html>
